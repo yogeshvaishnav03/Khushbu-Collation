@@ -1,0 +1,16 @@
+{
+  "name": "khushbu-collection",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Khushbu Collection jewellery store: storefront, admin panel and API",
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/start.mjs dev",
+    "build": "node scripts/start.mjs build",
+    "start": "node scripts/start.mjs prod",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "test": "npm test -w apps/api"
+  }
+}

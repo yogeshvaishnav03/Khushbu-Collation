@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum Category {
+  NECKLACES
+  EARRINGS
+  RINGS
+  BRACELETS
+}
+
+enum Metal {
+  YELLOW_GOLD
+  ROSE_GOLD
+  SILVER
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUND_DUE
+}
+
+enum PromoType {
+  PERCENT
+  FIXED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  phone        String         @default("")
+  passwordHash String
+  role         Role           @default(CUSTOMER)
+  points       Int            @default(0)
+  createdAt    DateTime       @default(now())
+  addresses    Address[]
+  orders       Order[]
+  wishlist     WishlistItem[]
+  loyalty      LoyaltyEntry[]
+}
+
+model Address {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name    String
+  phone   String
+  line1   String
+  line2   String @default("")
+  city    String
+  state   String
+  pincode String
+
+  @@index([userId])
+}
+
+/// All money is stored in paise (1 rupee = 100 paise) so totals never lose precision.
+model Product {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  name        String
+  category    Category
+  stones      String[]
+  note        String
+  description String
+  details     String[]
+  images      String[]
+  featured    Boolean        @default(false)
+  isNew       Boolean        @default(false)
+  active      Boolean        @default(true)
+  sort        Int            @default(100)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  variants    Variant[]
+  wishlist    WishlistItem[]
+}
+
+model Variant {
+  id         String      @id @default(cuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku        String      @unique
+  metal      Metal
+  price      Int
+  stock      Int         @default(0)
+  lowStockAt Int         @default(3)
+  image      String      @default("")
+  items      OrderItem[]
+
+  @@unique([productId, metal])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  number          String         @unique
+  /// Secret that lets a guest open their own order page.
+  accessToken     String         @unique
+  userId          String?
+  user            User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name            String
+  email           String
+  phone           String
+  line1           String
+  line2           String         @default("")
+  city            String
+  state           String
+  pincode         String
+  giftBox         Boolean        @default(true)
+  subtotal        Int
+  discount        Int            @default(0)
+  shipping        Int            @default(0)
+  total           Int
+  promoCode       String?
+  status          OrderStatus    @default(PENDING)
+  paymentStatus   PaymentStatus  @default(UNPAID)
+  paymentProvider String
+  gatewayOrderId  String?        @unique
+  gatewayPayment  String?
+  courier         String         @default("")
+  tracking        String         @default("")
+  isSample        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  paidAt          DateTime?
+  items           OrderItem[]
+  loyalty         LoyaltyEntry[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  name      String
+  sku       String
+  metal     Metal
+  category  Category
+  image     String
+  price     Int
+  quantity  Int
+
+  @@index([orderId])
+}
+
+model PromoCode {
+  code        String    @id
+  type        PromoType
+  /// Percent for PERCENT, paise for FIXED.
+  value       Int
+  minSubtotal Int       @default(0)
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
+  used        Int       @default(0)
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+}
+
+model LoyaltyEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  body      String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+/// One row per browser per day, used only for the conversion rate.
+model Visit {
+  day     String
+  visitor String
+  sample  Boolean @default(false)
+
+  @@id([day, visitor])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
