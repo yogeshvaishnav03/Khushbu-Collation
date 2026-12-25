@@ -9,12 +9,17 @@ try {
 }
 const api = process.env.API_URL || `http://127.0.0.1:${process.env.API_PORT || 4000}`;
 
+const hosted = Boolean(process.env.VERCEL) || process.env.EMBED_API === "true";
+const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const publicUrl = process.env.PUBLIC_URL || (production ? `https://${production}` : "http://localhost:3000");
+
 const config: NextConfig = {
+  outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,
   images: { formats: ["image/webp"] },
-  env: { STORE_NAME: process.env.STORE_NAME || "Khushbu Collection", PUBLIC_URL: process.env.PUBLIC_URL || "http://localhost:3000" },
-  rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
+  env: { STORE_NAME: process.env.STORE_NAME || "Khushbu Collection", PUBLIC_URL: publicUrl },
+  rewrites: async () => hosted ? [] : [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
   headers: async () => [
     {
       source: "/:path*",

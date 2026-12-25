@@ -208,6 +208,13 @@ model Message {
   createdAt DateTime @default(now())
 }
 
+/// Product photos uploaded in the admin panel, already resized to WebP.
+model Media {
+  name      String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
 /// One row per browser per day, used only for the conversion rate.
 model Visit {
   day     String

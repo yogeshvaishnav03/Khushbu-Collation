@@ -1,6 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
 import express, { Router } from "express";
 import sharp from "sharp";
 import { z } from "zod";
@@ -176,12 +174,13 @@ admin.put("/products/:id", owner, async (req, res) => {
 admin.post("/images", owner, express.raw({ type: "image/*", limit: "15mb" }), async (req, res) => {
   if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, "Choose an image file.");
   const name = `${randomBytes(12).toString("hex")}.webp`;
-  await mkdir(config.uploadsDir, { recursive: true });
+  let data: Buffer;
   try {
-    await sharp(req.body, { limitInputPixels: 80_000_000 }).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toFile(path.join(config.uploadsDir, name));
+    data = await sharp(req.body, { limitInputPixels: 80_000_000 }).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
   } catch {
     throw new HttpError(400, "That file could not be read as an image. Use JPG, PNG or WebP.");
   }
+  await db.media.create({ data: { name, data: new Uint8Array(data) } });
   res.status(201).json({ url: `/api/media/${name}` });
 });
 

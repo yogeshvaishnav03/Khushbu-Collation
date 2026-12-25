@@ -44,7 +44,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const isAdmin = usePathname().startsWith("/admin");
+  const isAdmin = usePathname()!.startsWith("/admin");
 
   const refreshWishlist = useCallback(() => {
     api<string[]>("/wishlist").then(setWishlist, () => {});

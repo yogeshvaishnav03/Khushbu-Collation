@@ -54,8 +54,8 @@ export function OverviewView() {
             {me.role === "ADMIN" && <button className="btn btn-line btn-small" onClick={removeSamples}>Remove sample data</button>}
           </div>
         )}
-        {data.paymentMode !== "razorpay" && <p className="rounded-lg border border-bronze px-4 py-3">Payments are in test mode. Add your Razorpay keys to the .env file before you open the shop.</p>}
-        {!data.emailReady && <p className="rounded-lg border border-bronze px-4 py-3">Emails are not being sent yet. They are saved in the .data/outbox folder until you add SMTP settings to the .env file.</p>}
+        {data.paymentMode !== "razorpay" && <p className="rounded-lg border border-bronze px-4 py-3">Payments are in test mode. Add your Razorpay keys to the shop's settings before you open it.</p>}
+        {!data.emailReady && <p className="rounded-lg border border-bronze px-4 py-3">Emails are not being sent yet. Add your SMTP settings to the shop's settings to send them.</p>}
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

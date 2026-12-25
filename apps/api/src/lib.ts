@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { NextFunction, Request, Response } from "express";
+import { waitUntil } from "@vercel/functions";
 import jwt from "jsonwebtoken";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Order, type OrderItem, type Role } from "./generated/prisma/client";
@@ -28,7 +29,8 @@ type Events = {
 export const bus = new EventEmitter<Events>();
 
 // ---------- read-through cache: in-memory today, replaceable with Redis ----------
-const TTL = 15 * 60 * 1000;
+// Hosted, several copies of the API can run at once and cannot clear each other's memory, so entries live for seconds only.
+const TTL = config.hosted ? 10_000 : 15 * 60 * 1000;
 const store = new Map<string, { at: number; value: unknown }>();
 export async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = store.get(key);
@@ -38,6 +40,9 @@ export async function cached<T>(key: string, load: () => Promise<T>): Promise<T>
   return value;
 }
 const clearCache = () => store.clear();
+
+/** Work that may finish after the reply is sent. Hosting would otherwise pause it halfway. */
+export const background = (work: Promise<unknown>) => waitUntil(work.catch((error) => console.error("Background work failed", error)));
 bus.on("catalog.updated", clearCache);
 bus.on("stock.updated", clearCache);
 
@@ -53,8 +58,8 @@ async function revalidateWeb() {
     // The storefront may be starting up. Its pages also refresh on their own every minute.
   }
 }
-bus.on("catalog.updated", revalidateWeb);
-bus.on("stock.updated", revalidateWeb);
+bus.on("catalog.updated", () => background(revalidateWeb()));
+bus.on("stock.updated", () => background(revalidateWeb()));
 
 // ---------- passwords ----------
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;

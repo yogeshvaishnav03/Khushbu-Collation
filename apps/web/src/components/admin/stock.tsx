@@ -35,7 +35,7 @@ function StockRow({ row, reload }: { row: Row; reload: () => void }) {
 }
 
 export function InventoryView() {
-  const params = useSearchParams();
+  const params = useSearchParams()!;
   const [low, setLow] = useState(params.get("low") === "1");
   const [q, setQ] = useState("");
   const { data, error, load } = useAdmin<Row[]>("/inventory");
@@ -60,6 +60,20 @@ type Draft = Omit<Product, "id" | "slug" | "variants" | "details"> & { id?: stri
 const blank: Draft = { name: "", category: "RINGS", stones: [], note: "", description: "", details: "", images: [], featured: false, isNew: true, active: true, sort: 100, variants: [] };
 const toDraft = (p: Product): Draft => ({ ...p, details: p.details.join("\n"), variants: p.variants.map((v) => ({ ...v, price: String(v.price / 100), stock: String(v.stock), isNew: false })) });
 
+/** Hosting refuses uploads above about 4 MB, so large camera photos are made smaller in the browser first. */
+async function shrink(file: File) {
+  if (file.size < 3_500_000) return file;
+  const picture = await createImageBitmap(file);
+  const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
+  const pen = canvas.getContext("2d")!;
+  pen.fillStyle = "#fff"; // JPEG has no transparency
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  const small = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+  return small ? new File([small], "photo.jpg", { type: "image/jpeg" }) : file;
+}
+
 function Upload({ onDone, label }: { onDone: (url: string) => void; label: string }) {
   const { notify } = useStore();
   const [busy, setBusy] = useState(false);
@@ -71,7 +85,7 @@ function Upload({ onDone, label }: { onDone: (url: string) => void; label: strin
         e.target.value = "";
         if (!file) return;
         setBusy(true);
-        await api<{ url: string }>("/admin/images", { file }).then((r) => onDone(r.url), (x) => notify({ text: messageOf(x) }));
+        await shrink(file).catch(() => file).then((file) => api<{ url: string }>("/admin/images", { file })).then((r) => onDone(r.url), (x) => notify({ text: messageOf(x) }));
         setBusy(false);
       }} />
     </label>

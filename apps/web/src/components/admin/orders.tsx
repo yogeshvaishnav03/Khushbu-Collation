@@ -64,7 +64,7 @@ function Detail({ order, onSaved, onClose }: { order: Order; onSaved: (o: Order)
 }
 
 export function OrdersView() {
-  const params = useSearchParams();
+  const params = useSearchParams()!;
   const [q, setQ] = useState(params.get("q") ?? "");
   const [search, setSearch] = useState(q);
   const [status, setStatus] = useState<OrderStatus | "">((params.get("status") as OrderStatus) ?? "");

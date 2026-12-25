@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import { config } from "../config";
-import { bus, rupees, type FullOrder } from "../lib";
+import { background, bus, rupees, type FullOrder } from "../lib";
 
 const transport = config.smtp
   ? nodemailer.createTransport({
@@ -20,6 +20,7 @@ async function send(to: string, subject: string, text: string) {
     await transport.sendMail({ from: `${config.storeName} <${config.mailFrom}>`, to, subject, text });
     return;
   }
+  if (config.hosted) return console.warn("An email was not sent, because SMTP is not set up.");
   await mkdir(config.outboxDir, { recursive: true });
   const name = `${new Date().toISOString().replace(/[:.]/g, "-")}-${subject.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}.txt`;
   await writeFile(path.join(config.outboxDir, name), `To: ${to}\nSubject: ${subject}\n\n${text}\n`, "utf8");
@@ -50,12 +51,12 @@ async function tellCustomer(order: FullOrder, subject: string, message: string) 
 }
 
 bus.on("order.created", (order) => {
-  void sendNewOrderAlert(order);
-  void tellCustomer(order, `Order ${order.number} confirmed`, "Thank you. We have your payment and are preparing your order.");
+  background(sendNewOrderAlert(order));
+  background(tellCustomer(order, `Order ${order.number} confirmed`, "Thank you. We have your payment and are preparing your order."));
 });
 bus.on("order.updated", (order) => {
   if (order.isSample) return;
-  if (order.status === "SHIPPED") void tellCustomer(order, `Order ${order.number} is on its way`, `Your order was shipped with ${order.courier}. Tracking number: ${order.tracking}`);
-  if (order.status === "DELIVERED") void tellCustomer(order, `Order ${order.number} was delivered`, "Your order has been delivered. We hope you love it.");
-  if (order.status === "CANCELLED") void tellCustomer(order, `Order ${order.number} was cancelled`, order.paymentStatus === "REFUND_DUE" ? "Your order was cancelled and your refund will be arranged." : "Your order was cancelled. You were not charged.");
+  if (order.status === "SHIPPED") background(tellCustomer(order, `Order ${order.number} is on its way`, `Your order was shipped with ${order.courier}. Tracking number: ${order.tracking}`));
+  if (order.status === "DELIVERED") background(tellCustomer(order, `Order ${order.number} was delivered`, "Your order has been delivered. We hope you love it."));
+  if (order.status === "CANCELLED") background(tellCustomer(order, `Order ${order.number} was cancelled`, order.paymentStatus === "REFUND_DUE" ? "Your order was cancelled and your refund will be arranged." : "Your order was cancelled. You were not charged."));
 });

@@ -36,7 +36,7 @@ type Filters = { category: Category | null; metal: Metal | null; stones: Stone[]
 
 /** Filters live in the address bar, so Back, reload and shared links all keep them. */
 function useFilters() {
-  const params = useSearchParams();
+  const params = useSearchParams()!;
   const one = <K extends string>(name: string, all: Record<K, unknown>) => {
     const v = params.get(name);
     return v && v in all ? (v as K) : null;

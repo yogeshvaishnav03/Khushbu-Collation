@@ -16,13 +16,16 @@ const need = (key: string) => {
   return value;
 };
 
-const publicUrl = env.PUBLIC_URL || "http://localhost:3000";
+/** On Vercel the API runs inside the Next.js app. EMBED_API=true does the same on any computer. */
+const hosted = Boolean(env.VERCEL) || env.EMBED_API === "true";
+const publicUrl = env.PUBLIC_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 const razorpay =
   env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET
     ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || "" }
     : null;
 
 export const config = {
+  hosted,
   storeName: env.STORE_NAME || "Khushbu Collection",
   databaseUrl: need("DATABASE_URL"),
   jwtSecret: need("JWT_SECRET"),
@@ -40,7 +43,6 @@ export const config = {
     : null,
   mailFrom: env.MAIL_FROM || "store@example.com",
   adminAlertEmail: env.ADMIN_ALERT_EMAIL || env.ADMIN_EMAIL || "",
-  uploadsDir: path.join(ROOT, "apps/api/uploads"),
   outboxDir: path.join(ROOT, ".data/outbox"),
 };
 

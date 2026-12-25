@@ -1,6 +1,6 @@
 # Khushbu Collection
 
-An online jewellery shop with an admin panel. It runs on this computer; nothing is on the internet yet.
+An online jewellery shop with an admin panel. It runs on this computer, and it is ready to be hosted on Vercel.
 
 ## Start it
 
@@ -21,6 +21,16 @@ The admin email and password are in the `.env` file in this folder (`ADMIN_EMAIL
 6. **Policies.** Add your returns, privacy and terms pages. The documents did not include them.
 
 Restart the shop after changing `.env`.
+
+## Put it online with Vercel
+
+1. In Vercel, import this repository. Next to **web** (Next.js), press **Import single project**. The root directory is `apps/web`. Do not import `api`: it runs inside the web project.
+2. Under **Environment Variables**, import the file `.env.vercel` from this folder. It holds a separate admin password and private keys for the online shop, and it is never uploaded to GitHub.
+3. Press **Deploy**. The first build stops with "These settings are missing in Vercel: DATABASE_URL". That is expected.
+4. Open the project's **Storage** tab, create a **Neon** database in **Singapore** and connect it to the project.
+5. Under **Deployments**, redeploy. The build creates the tables, the 12 products and the admin account.
+
+The online shop has its own database, so orders and changes on this computer do not appear there. Later settings (Razorpay, SMTP) go into Vercel's Environment Variables, followed by a redeploy. Vercel's free Hobby plan is for non-commercial use only, so a shop that sells needs the Pro plan. Sign-in rate limits are counted separately in each running copy of the server, so also consider Vercel's firewall rules when the shop gets busy.
 
 ## What is built, and what is not
 
@@ -51,4 +61,5 @@ scripts     setup and launcher
 - `npm test` runs the store tests. The shop must be running, because they use its database. They clean up after themselves.
 - `npm run typecheck` checks both apps.
 - The shop name is `STORE_NAME` in `.env`. The logo picture is `apps/web/public/images/logo.webp`.
-- For hosting: set `PUBLIC_URL`, `DATABASE_URL` and `EMBEDDED_DB=false`. If the shop and API run on different servers, also set `API_URL` and `WEB_INTERNAL_URL`.
+- On Vercel the API runs inside the Next.js app (`apps/web/src/pages/api`, `apps/api/src/hosted.ts`). `EMBED_API=true` does the same on any computer.
+- For other hosting: set `PUBLIC_URL`, `DATABASE_URL` and `EMBEDDED_DB=false`. If the shop and API run on different servers, also set `API_URL` and `WEB_INTERNAL_URL`.

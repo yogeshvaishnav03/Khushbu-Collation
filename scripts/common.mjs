@@ -94,7 +94,7 @@ export function stopTree(child) {
   else child.kill();
 }
 export function prepareDatabase() {
-  if (!existsSync(path.join(API, "src/generated/prisma/client.ts"))) run(API, PRISMA, "generate");
+  run(API, PRISMA, "generate");
   run(API, PRISMA, "migrate", "deploy");
   run(API, TSX, "src/seed.ts");
 }

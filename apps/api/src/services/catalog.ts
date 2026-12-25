@@ -3,14 +3,13 @@ import { cached, db, HttpError } from "../lib";
 
 export const catalog = Router();
 
-export const listProducts = () =>
-  cached("products", () =>
-    db.product.findMany({
-      where: { active: true, variants: { some: {} } },
-      orderBy: [{ sort: "asc" }, { createdAt: "desc" }],
-      include: { variants: { orderBy: { metal: "asc" }, omit: { lowStockAt: true } } },
-    }),
-  );
+export const loadProducts = () =>
+  db.product.findMany({
+    where: { active: true, variants: { some: {} } },
+    orderBy: [{ sort: "asc" }, { createdAt: "desc" }],
+    include: { variants: { orderBy: { metal: "asc" }, omit: { lowStockAt: true } } },
+  });
+export const listProducts = () => cached("products", loadProducts);
 
 catalog.get("/products", async (_req, res) => {
   res.json(await listProducts());

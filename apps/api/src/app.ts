@@ -16,7 +16,7 @@ import { users } from "./services/users";
 /** The API gateway: security headers, rate limits and origin checks in front of every service. */
 export const app = express();
 app.disable("x-powered-by");
-app.set("trust proxy", "loopback");
+app.set("trust proxy", config.hosted ? 1 : "loopback");
 app.use(helmet());
 
 const limited = { standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Wait a few minutes and try again." } };
@@ -24,14 +24,20 @@ app.use("/api", paymentWebhook);
 
 app.use((req, _res, next) => {
   const origin = req.headers.origin;
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && origin && origin !== new URL(config.publicUrl).origin) throw new HttpError(403, "This request came from another site.");
+  const ownSite = !origin || origin === new URL(config.publicUrl).origin || (config.hosted && origin === `https://${req.headers.host}`);
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !ownSite) throw new HttpError(403, "This request came from another site.");
   next();
 });
 app.use(["/api/auth/login", "/api/auth/register", "/api/admin/login"], rateLimit({ ...limited, windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true }));
 app.use(["/api/orders", "/api/contact"], rateLimit({ ...limited, windowMs: 10 * 60_000, limit: 40, skip: (req) => req.method === "GET" }));
 app.use("/api", rateLimit({ ...limited, windowMs: 60_000, limit: 600, skip: (req) => req.path.startsWith("/products") || req.path.startsWith("/media") }));
 
-app.use("/api/media", express.static(config.uploadsDir, { immutable: true, maxAge: "1y", fallthrough: false }));
+app.get("/api/media/:name", async (req, res) => {
+  const media = await db.media.findUnique({ where: { name: String(req.params.name) } });
+  if (!media) throw new HttpError(404, "Not found.");
+  // A picture never changes under the same name, so browsers and the hosting network can keep it.
+  res.set("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable").type("webp").send(Buffer.from(media.data));
+});
 app.use(express.json({ limit: "200kb" }));
 app.use(cookieParser());
 
