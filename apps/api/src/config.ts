@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,12 +25,16 @@ const razorpay =
     ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || "" }
     : null;
 
+const databaseUrl = need("DATABASE_URL");
+/** Hosted, a key that was not set is made from the private database address, which holds a long random password. */
+const key = (name: string) => env[name] || (hosted ? createHmac("sha256", databaseUrl).update(name).digest("hex") : need(name));
+
 export const config = {
   hosted,
   storeName: env.STORE_NAME || "Khushbu Collection",
-  databaseUrl: need("DATABASE_URL"),
-  jwtSecret: need("JWT_SECRET"),
-  revalidateSecret: need("REVALIDATE_SECRET"),
+  databaseUrl,
+  jwtSecret: key("JWT_SECRET"),
+  revalidateSecret: key("REVALIDATE_SECRET"),
   port: Number(env.API_PORT || 4000),
   publicUrl,
   webInternalUrl: env.WEB_INTERNAL_URL || publicUrl,

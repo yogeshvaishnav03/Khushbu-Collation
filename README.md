@@ -25,8 +25,8 @@ Restart the shop after changing `.env`.
 ## Put it online with Vercel
 
 1. In Vercel, import this repository. Next to **web** (Next.js), press **Import single project**. The root directory is `apps/web`. Do not import `api`: it runs inside the web project.
-2. Under **Environment Variables**, import the file `.env.vercel` from this folder. It holds a separate admin password and private keys for the online shop, and it is never uploaded to GitHub.
-3. Press **Deploy**. The first build stops with "These settings are missing in Vercel: DATABASE_URL". That is expected.
+2. Under **Environment Variables**, import the file `.env.vercel` from this folder. It holds the online shop's admin sign-in and private keys, and it is never uploaded to GitHub. Without it the shop still opens, but nobody can sign in to the admin panel and checkout is closed. You can add it later and redeploy.
+3. Press **Deploy**. The first build stops with "DATABASE_URL is missing in Vercel". That is expected.
 4. Open the project's **Storage** tab, create a **Neon** database in **Singapore** and connect it to the project.
 5. Under **Deployments**, redeploy. The build creates the tables, the 12 products and the admin account.
 

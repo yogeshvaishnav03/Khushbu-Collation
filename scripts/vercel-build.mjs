@@ -2,12 +2,11 @@
 import { API, NEXT, PRISMA, run, TSX, WEB } from "./common.mjs";
 
 const env = process.env;
-const missing = ["DATABASE_URL", "JWT_SECRET", "REVALIDATE_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD"].filter((key) => !env[key]);
-if (missing.length) {
-  console.error(`\nThese settings are missing in Vercel: ${missing.join(", ")}`);
-  if (missing.includes("DATABASE_URL")) console.error("Open the project's Storage tab, create a Neon database, connect it to this project, then redeploy.");
+if (!env.DATABASE_URL) {
+  console.error("\nDATABASE_URL is missing in Vercel. Open the project's Storage tab, create a Neon database, connect it to this project, then redeploy.");
   process.exit(1);
 }
+if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) console.warn("\nADMIN_EMAIL and ADMIN_PASSWORD are not set, so nobody can sign in to the admin panel yet. Add them in Vercel and redeploy.\n");
 env.SEED_SAMPLE_ORDERS ??= "false";
 run(API, PRISMA, "generate");
 // Table changes need a direct connection. Neon provides one next to the pooled address.
